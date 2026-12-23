@@ -1,5 +1,6 @@
 requests
 gradio
+huggingface_hub<1.0
 pypdf
 openai
 python-dotenv

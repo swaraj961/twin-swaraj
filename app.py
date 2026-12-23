@@ -48,14 +48,14 @@ def chat(message, history):
 
 
 if __name__ == "__main__":
-    gr.ChatInterface(
-        chat,
-        examples=EXAMPLES,
-        cache_examples=False,
-        title="Swaraj Routray",
-        description="Senior Backend Engineer · Distributed systems · GenAI",
-        chatbot=gr.Chatbot(show_label=False, height=520),
-        css=CSS,
-        js=JS,
-        theme=gr.themes.Base(),
-    ).launch()
+    with gr.Blocks(css=CSS, js=JS, theme=gr.themes.Base()) as demo:
+        gr.ChatInterface(
+            chat,
+            examples=EXAMPLES,
+            cache_examples=False,
+            title="Swaraj Routray",
+            description="Senior Backend Engineer · Distributed systems · GenAI",
+            chatbot=gr.Chatbot(show_label=False, height=520),
+        )
+
+    demo.launch()

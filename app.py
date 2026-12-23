@@ -52,7 +52,6 @@ if __name__ == "__main__":
         chat,
         examples=EXAMPLES,
         cache_examples=False,
-        type="messages",
         title="Swaraj Routray",
         description="Senior Backend Engineer · Distributed systems · GenAI",
         chatbot=gr.Chatbot(show_label=False, height=520),

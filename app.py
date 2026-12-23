@@ -1,9 +1,11 @@
+from collections import defaultdict, deque
 from openai import OpenAI
 from context import TWIN_SYSTEM_PROMPT
 from tools import tools, handle_tool_calls
 from styles import CSS, JS, EXAMPLES
 from dotenv import load_dotenv
 import os 
+from time import monotonic
 import gradio as gr
 
 load_dotenv(override=True)
@@ -15,6 +17,30 @@ MODEL_NAME = "gemini-3.1-flash-lite"
 openai = OpenAI(api_key=google_api_key, base_url=GEMINI_BASE_URL)
 
 system = [{"role": "system", "content": TWIN_SYSTEM_PROMPT}]
+
+REQUEST_LIMIT = 10
+REQUEST_WINDOW_SECONDS = 60
+request_log = defaultdict(deque)
+
+
+def is_rate_limited(request: gr.Request):
+    """Allow a small burst per visitor while protecting the model API."""
+    now = monotonic()
+    client_ip = (
+        request.client.host
+        if request and request.client
+        else getattr(request, "session_hash", None) or "unknown"
+    )
+    timestamps = request_log[client_ip]
+
+    while timestamps and now - timestamps[0] >= REQUEST_WINDOW_SECONDS:
+        timestamps.popleft()
+
+    if len(timestamps) >= REQUEST_LIMIT:
+        return True
+
+    timestamps.append(now)
+    return False
 
 
 def normalize_history(history):
@@ -34,7 +60,10 @@ def normalize_history(history):
     return messages
 
 
-def chat(message, history):
+def chat(message, history, request: gr.Request):
+    if is_rate_limited(request):
+        return "You’ve reached the limit of 10 questions per minute. Please try again shortly."
+
     messages = system + normalize_history(history) + [{"role": "user", "content": message}]
     response = openai.chat.completions.create(model=MODEL_NAME, messages=messages, tools=tools)
     while response.choices[0].finish_reason == "tool_calls":
